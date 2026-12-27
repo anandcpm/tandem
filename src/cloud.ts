@@ -2,7 +2,7 @@ import {createClient} from '@supabase/supabase-js'
 import {project,key} from './settings'
 
 export const db = project && key ? createClient(project,key,{
-  auth:{persistSession:false,detectSessionInUrl:false}
+  auth:{storageKey:'tandem.auth',storage:window.sessionStorage,persistSession:true,detectSessionInUrl:false}
 }) : null
 
 export function relative(who:number,seat:number){
