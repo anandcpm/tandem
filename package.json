@@ -1,11 +1,16 @@
 {
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "esbuild": "^0.28.2",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "scripts": {
-    "build": "esbuild src/main.tsx --bundle --minify --jsx=automatic --outfile=docs/app.js"
+    "build": "esbuild src/main.tsx --bundle --minify --jsx=automatic --outfile=docs/app.js",
+    "test": "node tests/access.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
   }
 }
