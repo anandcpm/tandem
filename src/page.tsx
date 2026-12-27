@@ -7,6 +7,23 @@ const spaces=['Personal','Together','Business'],icons=[UserRound,UsersRound,Brie
 function day(n=0){let d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function blank(space=0,date=''){return {id:'',title:'',note:'',space,date,who:space===1?2:0,done:false,star:false}}
 type Task=ReturnType<typeof blank> & {revision?:number}
+export function examples():Task[]{
+  const sample=(id:number,title:string,space:number,days:number,who=0,star=false)=>({
+    ...blank(space,day(days)),id:'demo'+id,title,who,star
+  })
+  return [
+    sample(0,'Book a dentist appointment',0,0,0,true),
+    sample(1,'Pick up groceries',1,0,2),
+    sample(2,'Review monthly expenses',2,0,0,true),
+    sample(3,'Plan our weekend getaway',1,1,1,true),
+    sample(4,'Schedule a car service',0,1),
+    sample(5,'Follow up with the accountant',2,1),
+    sample(6,'Order supplies',2,3),
+    sample(7,'Update the family calendar',1,5,2),
+    sample(8,'Take a morning walk',0,2)
+  ]
+}
+const sample=(task:Task)=>task.id.startsWith("demo")
 export default function Page({seat,account,email,logout}){
 const key='tandem.private.'+account
 const load=()=>JSON.parse(localStorage.getItem(key)??'[]') as Task[]
@@ -90,8 +107,13 @@ function change(t:Task){
   if(t.revision)return shared(t)
   const source=local.find(u=>u.id===t.id)
   if(!source){warn('Task no longer available.');return}
+  if(sample(t)&&modal!=='Edit task'){
+    save(load().map(u=>u.id===t.id?t:u))
+    return
+  }
   if(t.space===1)return shared({...t,id:crypto.randomUUID()},false,source)
-  save(load().map(u=>u.id===t.id?t:u))
+  const saved=sample(t)?{...t,id:crypto.randomUUID()}:t
+  save(load().map(u=>u.id===t.id?saved:u))
   if(source.space!==t.space&&v>=5)go(5+t.space)
 }
 const moving=edit.id&&!edit.revision&&edit.space===1
@@ -103,12 +125,13 @@ return <>
 {views.map((name,i)=>{const Icon=symbols[i];return <div key={name}>{(i===0||i===5)&&<small>{i?'Spaces':'Overview'}</small>}<button className={'nav '+(v===i?'active':'')} onClick={()=>go(i)}><Icon className={i>=5?'c'+(i-5):''}/>{name}<span>{list.filter(t=>match(t,i)).length}</span></button></div>})}
 <div className="bottom"><div className="profile">{email}<p>{state}</p>{legacy&&<button onClick={importOld}>Import earlier tasks</button>}<button disabled={busy} onClick={logout}>Sign out</button></div></div></aside><main><div className="top"><button className="mobile" aria-label="Navigation" onClick={()=>toggle(true)}><Menu/></button><h1>{views[v]}</h1><button className="primary"  onClick={()=>add()}><Plus/>Add task</button></div>
 {v===0&&<section>{spaces.map((name,i)=>{let Icon=icons[i],n=list.filter(t=>match(t,i+5)).length;return <button className={'card bg'+i} key={name} onClick={()=>go(i+5)}><Art i={i}/><Icon className={'c'+i}/><strong>{name}</strong><span>{n} open task{n===1?'':'s'}</span></button>})}</section>}
-{state.startsWith('Could')&&<p role="alert">Together is unavailable. Showing the last known tasks. <button onClick={refresh}>Retry</button></p>}<div className="tools"><label><Search/><input type="search" value={q} placeholder="Search tasks" onChange={e=>search(e.target.value)}/></label><label><SlidersHorizontal/><select aria-label="Filter by assignee" value={owner} onChange={e=>assign(+e.target.value)}><option value={-1}>Everyone</option>{people.map((p,i)=><option value={i} key={p}>{p}</option>)}</select><ChevronDown/></label></div>
+{state.startsWith('Could')&&<p role="alert">Together is unavailable. Showing the last known tasks. <button onClick={refresh}>Retry</button></p>}{local.some(sample)&&<footer>Sample tasks are only visible to you.<button disabled={busy} onClick={()=>save(load().filter(t=>!sample(t)))}>Clear samples</button></footer>}
+<div className="tools"><label><Search/><input type="search" value={q} placeholder="Search tasks" onChange={e=>search(e.target.value)}/></label><label><SlidersHorizontal/><select aria-label="Filter by assignee" value={owner} onChange={e=>assign(+e.target.value)}><option value={-1}>Everyone</option>{people.map((p,i)=><option value={i} key={p}>{p}</option>)}</select><ChevronDown/></label></div>
 {!modal&&error&&<p role="alert">{error}</p>}
 {!filtered.length&&<center>{q||owner>=0?'No matching tasks':v===4?'Completed tasks will appear here.':'No open tasks here.'}</center>}
 {Array.from(new Set(filtered.map(group))).map(g=>{const rows=filtered.filter(t=>group(t)===g);return <article key={g}>
 <header><button onClick={()=>fold(closed.includes(g)?closed.filter(x=>x!==g):[...closed,g])}><ChevronDown style={{transform:closed.includes(g)?'rotate(-90deg)':''}}/>{g}<em>{rows.length}</em></button>{v!==4&&<button aria-label={'Add task in '+g} onClick={()=>add(g==='Today'?today:g==='Tomorrow'?day(1):g==='Upcoming'?day(2):g==='Overdue'?day(-1):'')}><Plus/></button>}</header>
-{!closed.includes(g)&&rows.map(t=><div className="row" key={t.id}><button disabled={busy} aria-label={(t.done?'Reopen ':'Complete ')+t.title} className={'circle '+(t.done?'done':'')} onClick={()=>change({...t,done:!t.done})}>{t.done&&<Check/>}</button><button className="details" onClick={()=>open(t)}><span className={t.done?'strike':''}>{t.title}</span><span className={'tag bg'+t.space+' c'+t.space}>{spaces[t.space]}</span><span className="who">{people[t.who]}</span><span className={g==='Overdue'?'late':''}>{t.date&&<><Calendar/>{dateLabel(t.date)}</>}</span></button><button className="star" aria-label={'Important '+t.title} aria-pressed={t.star} disabled={busy} onClick={()=>change({...t,star:!t.star})}><Star/></button></div>)}</article>})}
+{!closed.includes(g)&&rows.map(t=><div className="row" key={t.id}><button disabled={busy} aria-label={(t.done?'Reopen ':'Complete ')+t.title} className={'circle '+(t.done?'done':'')} onClick={()=>change({...t,done:!t.done})}>{t.done&&<Check/>}</button><button className="details" onClick={()=>open(t)}><span className={t.done?'strike':''}>{t.title}{sample(t)&&<small className="example">Sample</small>}</span><span className={'tag bg'+t.space+' c'+t.space}>{spaces[t.space]}</span><span className="who">{people[t.who]}</span><span className={g==='Overdue'?'late':''}>{t.date&&<><Calendar/>{dateLabel(t.date)}</>}</span></button><button className="star" aria-label={'Important '+t.title} aria-pressed={t.star} disabled={busy} onClick={()=>change({...t,star:!t.star})}><Star/></button></div>)}</article>})}
 </main>
 {modal&&<div className="overlay" onMouseDown={e=>{if(!busy&&e.target===e.currentTarget)show('')}} onKeyDown={e=>{if(!busy&&e.key==='Escape')show('')}}><div role="dialog" aria-modal="true"><header>{modal}<button disabled={busy} aria-label="Close" onClick={()=>show('')}><X/></button></header>
 <form onSubmit={e=>{e.preventDefault();if(!edit.title.trim())return;edit.id?change(edit):create(edit)}}>
@@ -120,6 +143,6 @@ return <>
 {edit.space===1&&<label>Assigned to<select value={edit.who} onChange={e=>draft({...edit,who:+e.target.value})}>{people.map((p,i)=><option key={p} value={i}>{p}</option>)}</select></label>}
 <label>Due date<input type="date" value={edit.date} onChange={e=>draft({...edit,date:e.target.value})}/></label>
 <label>Important<input type="checkbox" checked={edit.star} onChange={e=>draft({...edit,star:e.target.checked})}/></label>
-<div className="actions">{edit.id&&<button disabled={busy} type="button" className="late" onClick={()=>{if(confirm(edit.revision?'Delete this task for both of you?':'Delete this task?'))removeTask(edit)}}><Trash2/>Delete</button>}<button disabled={busy||!edit.title.trim()} className="primary">{moving?'Move to Together':edit.id?'Save changes':'Add task'}</button></div></form>
+<div className="actions">{edit.id&&<button disabled={busy} type="button" className="late" onClick={()=>{if(confirm(edit.revision?'Delete this task for both of you?':'Delete this task?'))removeTask(edit)}}><Trash2/>Delete</button>}<button disabled={busy||!edit.title.trim()} className="primary">{moving&&sample(edit)?'Share with spouse':moving?'Move to Together':edit.id?'Save changes':'Add task'}</button></div></form>
 {error&&<p role="alert">{error}</p>}</div></div>}
 </>}

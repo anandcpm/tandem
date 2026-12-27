@@ -19,3 +19,5 @@ All tasks includes Personal, Together and Business. Personal and Business are st
 Open a private task, select Move to Together, review notes and assignment, then confirm. Both partners can edit and delete shared tasks. The local copy is removed after the shared save succeeds. Shared tasks require a connection and refresh every 15 seconds while visible. Me and Spouse are relative to the signed-in account.
 
 Run npm test to check the database rules locally.
+
+First sign-in adds three examples per space if the account has no saved local list. Examples stay in that browser until removed. Clear samples leaves real tasks intact. Saving an edited example turns it into a regular task. Together examples are only shared after explicit confirmation.

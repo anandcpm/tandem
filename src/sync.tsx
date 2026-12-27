@@ -1,6 +1,6 @@
 import {db} from './cloud'
 import {useEffect,useState} from 'react'
-import Page from './page'
+import Page,{examples} from './page'
 import Art from './art'
 
 export default function App(){
@@ -24,7 +24,19 @@ export default function App(){
     if(error){
       status('Could not verify household access. Check your connection and try again.')
       await db!.auth.signOut({scope:'local'})
-    }else login({email:account.email,id:account.id,seat:data.seat})
+    }else{
+      // Record onboarding once per account. The examples themselves stay on this device.
+      if(!account.user_metadata?.tandem_samples_seen){
+        const key='tandem.private.'+account.id
+        try{
+          const {error}=await db!.auth.updateUser({data:{tandem_samples_seen:true}})
+          if(!error && localStorage.getItem(key)===null){
+            localStorage.setItem(key,JSON.stringify(examples()))
+          }
+        }catch{ /* Optional onboarding should never prevent sign-in. */ }
+      }
+      login({email:account.email,id:account.id,seat:data.seat})
+    }
     wait(false)
   }
   async function connect(event){
