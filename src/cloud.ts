@@ -8,18 +8,28 @@ export const db = project && key ? createClient(project,key,{
 export function relative(who:number,seat:number){
   return seat===1 && who!==2 ? 1-who : who
 }
-export async function readTasks(seat:number){
+export type Member={account:string,label:string,display_name:string|null}
+export async function directory():Promise<Member[]>{
+  const {data,error}=await db!.rpc('tandem_directory')
+  if(error||!data?.length)throw error||new Error('No household access')
+  return data
+}
+export async function rename(account:string,name:string){
+  const {error}=await db!.from('tandem_members').update({display_name:name.trim()||null}).eq('account',account).select('account').single()
+  if(error)throw error
+}
+export async function readTasks(){
   const rows=[]
   for(let start=0;;start+=500){
     const {data,error}=await db!.from('tandem_tasks').select('*').order('id').range(start,start+499)
     if(error) throw error
-    rows.push(...data.map(t=>({...t,date:t.date??'',who:t.space===1?relative(t.who,seat):0})))
+    rows.push(...data.map(t=>({...t,date:t.date??'',assignees:t.space===1?t.assignees:[t.owner_id]})))
     if(data.length<500)return rows
   }
 }
 function fieldsFor(t,seat:number){
   const {title,note,date,done,star,who,space}=t
-  return {title,note,date:date||null,done,star,space,who:space===1?relative(who,seat):seat}
+  return {title,note,date:date||null,done,star,space,who:space===1?relative(who,seat):0}
 }
 
 export async function startTasks(account:string,seat:number,examples:any[]){
@@ -56,6 +66,13 @@ export async function clearSamples(){
 export async function writeTask(t:any,seat:number,remove=false){
   const {id,revision}=t
   const fields={...fieldsFor(t,seat),sample:!!t.sample}
+  if(!remove&&t.space===1){
+    const {data,error}=await db!.rpc('tandem_share',{
+      task_id:id,expected:revision??null,fields,recipients:t.assignees
+    })
+    if(error)throw error
+    return data===true
+  }
   const table=db!.from('tandem_tasks')
   const query=revision ? (remove?table.delete():table.update(fields)).eq('id',id).eq('revision',revision)
     : table.insert({id,...fields})
