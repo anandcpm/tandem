@@ -1,7 +1,6 @@
 import {db} from './cloud'
 import {useEffect,useState} from 'react'
 import Page from './page'
-import Art from './art'
 
 export default function App(){
   const [user,login]=useState<{seat:number,email:string,id:string}|null>(null)
@@ -50,14 +49,20 @@ export default function App(){
     wait(false)
   }
   if(user)return <Page key={user.id} seat={user.seat} account={user.id} email={user.email} logout={logout}/>
-  return <div className="entry"><div className="signin">
-    <div className="brand"><img width="34" alt="" src="./favicon.svg"/>Tandem</div>
-    <div className="card bg1"><Art i={1}/><h1>Welcome back</h1></div>
-    <form onSubmit={connect}>
-      <label>Email<input name="email" type="email" autoComplete="username" required/></label>
-      <label>Password<input name="password" type="password" autoComplete="current-password" required/></label>
-      {message&&<p role="alert">{message}</p>}
-      <button disabled={pending} className="primary">{pending?'Connecting…':'Sign in'}</button>
-    </form>
-  </div></div>
+  return <div className="entry">
+    <div className="signin">
+      <div className="signin-intro">
+        <div className="brand"><img width="42" alt="" src="./favicon.svg"/>Tandem</div>
+        <img className="signin-art" src="./login-art.png" alt="" width="400" height="260"/>
+        <h1>Plan together.</h1>
+        <p>Keep your own lists private and share tasks with your family.</p>
+      </div>
+      <form onSubmit={connect}>
+        <label>Email<input name="email" type="email" autoComplete="username" required/></label>
+        <label>Password<input name="password" type="password" autoComplete="current-password" required/></label>
+        {message&&<p role="alert">{message}</p>}
+        <button disabled={pending} className="primary">{pending?'Connecting…':'Sign in'}</button>
+      </form>
+    </div>
+  </div>
 }
