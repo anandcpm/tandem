@@ -25,3 +25,12 @@ Run npm test to check database access, migrations, sample persistence and revisi
 ## Additional family members
 
 An administrator creates a confirmed login in Supabase Authentication > Users. Verify its UID and use database/add-member.sql in SQL Editor with that UID substituted only in the dashboard. Never commit account details. New members can access their private spaces and the family directory. They cannot see existing Together tasks until a current assignee selects them. Names are labels only. Permissions use account IDs.
+
+## Link previews
+
+After deployment, open [Tandem](https://anandcpm.github.io/tandem/) and the [preview image](https://anandcpm.github.io/tandem/og-image.png) in a signed-out browser. Both should return HTTP 200. View the page source to check the metadata before JavaScript runs.
+
+- Paste the production URL into a new iMessage, WhatsApp chat, and Slack draft with previews enabled. Check the title and artwork where supported. A square crop should still show the logo and headline.
+- Paste the same URL into [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) and click **Inspect** to check the fetched title, description, and image.
+
+Platforms can cache older previews. Try a fresh message after the cache refreshes. To reuse this setup, update the copy and absolute URLs in `docs/index.html`, replace the three PNGs at the declared sizes, and keep the deployment base path in every URL.
